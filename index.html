@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monopoly Doomsday Text-to-AI Game Engine Environment 2026</title>
+  <style>
+    :root {
+      --bg-dark: #05050d;
+      --neon-cyan: #00f5ff;
+      --neon-magenta: #ff00e5;
+      --neon-green: #00ff88;
+      --neon-gold: #ffd700;
+      --neon-purple: #9d00ff;
+      --neon-orange: #ff5e00;
+      --panel-bg: rgba(10, 14, 30, 0.8);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 20%, #141036 0%, #05050d 65%, #000000 100%);
+      color: #e8f7ff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      perspective: 1200px;
+    }
+
+    #vfxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .vr-floor {
+      position: fixed;
+      bottom: -45vh;
+      left: -50%;
+      width: 200%;
+      height: 90vh;
+      background-image:
+        linear-gradient(rgba(0, 245, 255, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 0, 229, 0.16) 1px, transparent 1px);
+      background-size: 60px 60px;
+      transform: rotateX(72deg);
+      pointer-events: none;
+      z-index: 0;
+      animation: gridMove 14s linear infinite;
+    }
+
+    @keyframes gridMove {
+      from { background-position: 0 0; }
+      to { background-position: 0 60px; }
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 20px 80px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+      padding: 24px;
+      border-radius: 18px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 245, 255, 0.35);
+      box-shadow: 0 0 30px rgba(0, 245, 255, 0.15), inset 0 0 25px rgba(157, 0, 255, 0.15);
+      backdrop-filter: blur(10px);
+    }
+
+    header h1 {
+      font-size: clamp(1.5rem, 3.1vw, 2.5rem);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta), var(--neon-gold));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      color: #a9d5ff;
+      font-size: 0.94rem;
+      margin-bottom: 16px;
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .hud-btn {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--neon-cyan);
+      background: rgba(0, 245, 255, 0.08);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 2s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(0, 245, 255, 0.28);
+      box-shadow: 0 0 24px var(--neon-cyan), 0 0 45px var(--neon-magenta);
+      transform: translateY(-2px) scale(1.04);
+    }
+
+    .aura-status {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--neon-gold);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      background: var(--panel-bg);
+      border-radius: 18px;
+      border: 1px solid rgba(255, 0, 229, 0.35);
+      box-shadow: 0 0 35px rgba(157, 0, 255, 0.22);
+      backdrop-filter: blur(12px);
+      padding: 16px;
+      margin-bottom: 32px;
+    }
+
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+
+    thead th {
+      text-align: left;
+      padding: 14px 16px;
+      background: linear-gradient(90deg, rgba(0, 245, 255, 0.16), rgba(255, 0, 229, 0.16));
+      border-bottom: 2px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
+    }
+
+    tbody tr { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    tbody tr:hover { background: rgba(0, 245, 255, 0.05); }
+    tbody td { padding: 18px 16px; vertical-align: top; }
+
+    .branch-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .branch-doomsday { background: rgba(255, 0, 229, 0.16); border: 1px solid var(--neon-magenta); color: #ff9ef5; }
+    .branch-nimble { background: rgba(0, 255, 136, 0.14); border: 1px solid var(--neon-green); color: #9effcc; }
+    .branch-ai { background: rgba(255, 215, 0, 0.14); border: 1px solid var(--neon-gold); color: #ffe97d; }
+    .branch-spaceship { background: rgba(255, 94, 0, 0.16); border: 1px solid var(--neon-orange); color: #ffc299; }
+
+    .class-label { font-size: 0.78rem; color: #9ab3d6; display: block; }
+
+    .flex-titles { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .neon-flex-btn {
+      flex: 1 1 240px;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(12, 18, 42, 0.9);
+      border: 1.5px solid var(--neon-cyan);
+      color: #ffffff;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow 2s ease, border-color 2s ease, background 2s ease, transform 2s ease, text-shadow 2s ease;
+    }
+
+    .neon-flex-btn:hover {
+      border-color: var(--neon-magenta);
+      background: rgba(30, 12, 60, 0.95);
+      box-shadow: 0 0 18px var(--neon-cyan), 0 0 36px var(--neon-magenta), 0 0 60px rgba(157, 0, 255, 0.65);
+      transform: translateY(-4px) scale(1.02) rotateX(4deg);
+      text-shadow: 0 0 12px var(--neon-cyan);
+    }
+
+    .neon-flex-btn .btn-title { font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 5px; }
+    .neon-flex-btn .btn-meta { font-size: 0.75rem; color: #8fe8ff; display: block; }
+    .neon-flex-btn .mode-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(0, 255, 136, 0.16);
+      border: 1px solid var(--neon-green);
+      color: #a6ffd4;
+    }
+
+    /* Pop-up Portal Below */
+    .portal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 15, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .portal-overlay.active { display: flex; }
+
+    .portal-dialog {
+      width: min(1220px, 100%);
+      height: 82vh;
+      background: #070a18;
+      border: 2px solid var(--neon-cyan);
+      border-radius: 20px 20px 12px 12px;
+      box-shadow: 0 0 40px rgba(0, 245, 255, 0.45), 0 0 80px rgba(255, 0, 229, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .portal-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: linear-gradient(90deg, rgba(0, 245, 255, 0.14), rgba(157, 0, 255, 0.22));
+      border-bottom: 1px solid rgba(0, 245, 255, 0.35);
+    }
+
+    .portal-title-wrap h2 { font-size: 1rem; color: #fff; }
+    .portal-title-wrap span { font-size: 0.78rem; color: #9be8ff; word-break: break-all; }
+
+    .portal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .portal-actions a,
+    .portal-actions button {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--neon-magenta);
+      background: rgba(255, 0, 229, 0.16);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 2s ease;
+    }
+
+    .portal-actions a:hover,
+    .portal-actions button:hover {
+      background: rgba(255, 0, 229, 0.45);
+      box-shadow: 0 0 18px var(--neon-magenta);
+    }
+
+    .portal-iframe { flex: 1; width: 100%; border: none; background: #0d1124; }
+
+    .portal-fallback {
+      flex: 1;
+      padding: 36px 24px;
+      overflow-y: auto;
+      background: radial-gradient(circle at top, #1b1138 0%, #070a18 75%);
+      color: #e8f7ff;
+      display: none;
+      text-align: center;
+    }
+
+    .portal-fallback h3 { color: var(--neon-gold); font-size: 1.4rem; margin-bottom: 12px; }
+    .portal-fallback p { color: #b9dcff; max-width: 720px; margin: 0 auto 18px; line-height: 1.65; }
+
+    .portal-launch-btn {
+      display: inline-block;
+      padding: 14px 26px;
+      margin: 8px;
+      border-radius: 12px;
+      border: 2px solid var(--neon-green);
+      background: rgba(0, 255, 136, 0.18);
+      color: #fff;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 2s ease;
+    }
+
+    .portal-launch-btn:hover {
+      background: rgba(0, 255, 136, 0.4);
+      box-shadow: 0 0 28px var(--neon-green);
+      transform: scale(1.04);
+    }
+
+    .portal-footer {
+      padding: 8px 16px;
+      font-size: 0.78rem;
+      color: #a9d5ff;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="vfxCanvas"></canvas>
+  <div class="vr-floor"></div>
+
+  <div class="container">
+    <header>
+      <h1>Monopoly Doomsday Text-to-AI Game Engine Environment 2026</h1>
+      <p>Hybrid Anti-Block Portal: GitHub Pages opens in Iframe • Base44 &amp; NimbleFox open in Floating Popup Browser (Zero "Refused to connect")</p>
+      <div class="hud-controls">
+        <button class="hud-btn" id="toggleMusicBtn">Start Ambient Synth Music</button>
+        <button class="hud-btn" id="toggleVoiceBtn">AI Voice: ON</button>
+        <button class="hud-btn" id="fireworkTestBtn">Test Fireworks &amp; Thunder</button>
+      </div>
+      <div class="aura-status" id="auraStatus">Active Mage Aura: Standby — Hover any Neon Title Button</div>
+    </header>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 24%;">Branch &amp; Class Distributor</th>
+            <th style="width: 76%;">Flexbox Titles (Click to Launch)</th>
+          </tr>
+        </thead>
+        <tbody id="portalTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pop-up Portal Below -->
+  <div class="portal-overlay" id="portalOverlay">
+    <div class="portal-dialog" id="portalDialog">
+      <div class="portal-header">
+        <div class="portal-title-wrap">
+          <h2 id="portalTitle">Portal Browser</h2>
+          <span id="portalUrlText"></span>
+        </div>
+        <div class="portal-actions">
+          <button id="popupModeBtn">Open Popup Window</button>
+          <a id="openExternalLink" href="#" target="_blank" rel="noopener noreferrer">Open Full Tab</a>
+          <button id="closePortalBtn">Close (Fireworks)</button>
+        </div>
+      </div>
+      <iframe class="portal-iframe" id="portalIframe" src="about:blank" allow="fullscreen; xr-spatial-tracking; autoplay; microphone"></iframe>
+      <div class="portal-fallback" id="portalFallback"></div>
+      <div class="portal-footer">
+        <span id="voiceInfo">AI Persona Ready</span>
+        <span>Tip: Click anywhere outside this dialog box to dismiss with Fireworks Animation &amp; SFX!</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BRANCHES = [
+      {
+        branchName: "Branch 1: Doomsday Monopoly Nexus",
+        classDistributor: "Class S • 3D/VR Tabletop & Rift Editions",
+        badgeClass: "branch-doomsday",
+        items: [
+          {
+            title: "Avengers Doomsday Monopoly 3D VR Edition 2026",
+            url: "https://ragesband1.github.io/December-19-2026-Avengers-Doomsday-Monopoly-3D-VR-Edition/",
+            mode: "iframe",
+            aura: "Lightning Meteor Prometheum Doom",
+            persona: { name: "Commander Victor (Deep Bass AI)", pitch: 0.72, rate: 0.92, msg: "Entering Avengers Doomsday Monopoly 3D VR Edition 2026." }
+          },
+          {
+            title: "Doom's Day Monopoly Classic Arena 2026",
+            url: "https://ragesband1.github.io/December-19-2026-Doom-s-Day-Monopoly/",
+            mode: "iframe",
+            aura: "Hamewave Surge",
+            persona: { name: "Oracle Nova (Cyber Female AI)", pitch: 1.32, rate: 1.05, msg: "Opening Doom's Day Monopoly Classic Arena 2026." }
+          },
+          {
+            title: "Interactive Doom's Day Monopoly Live Board 2026",
+            url: "https://ragesband1.github.io/December-19-2026-Interactive-Doom-s-Day-Monopoly/",
+            mode: "iframe",
+            aura: "Aurora Borealis",
+            persona: { name: "Archmage Solaris (Mystic AI)", pitch: 0.95, rate: 0.98, msg: "Portal locked on Interactive Doom's Day Monopoly Live Board 2026." }
+          },
+          {
+            title: "Doom Rift Play Dimension Portal 2026",
+            url: "https://doom-rift-play.base44.app",
+            mode: "popup",
+            aura: "Lightning Meteor Prometheum Doom",
+            persona: { name: "Titan Echo (Heavy Warlord AI)", pitch: 0.6, rate: 0.88, msg: "Launching Doom Rift Play 2026 in a Floating Browser Window." }
+          }
+        ]
+      },
+      {
+        branchName: "Branch 2: NimbleFox AI Game Arcade",
+        classDistributor: "Class A • Interactive Cloud Prototypes",
+        badgeClass: "branch-nimble",
+        items: [
+          {
+            title: "NimbleFox Quantum Arena Alpha 2026",
+            url: "https://nimblefox.ai/g/JjUT1X1rTJ?ref=kit",
+            mode: "popup",
+            aura: "Aurora Borealis",
+            persona: { name: "Kira-7 (Speed Runner AI)", pitch: 1.45, rate: 1.15, msg: "Launching NimbleFox Quantum Arena Alpha 2026 in Popup Mode." }
+          },
+          {
+            title: "NimbleFox Hyper Forge Beta 2026",
+            url: "https://nimblefox.ai/g/UBrAMmzBCe?ref=kit",
+            mode: "popup",
+            aura: "Hamewave Surge",
+            persona: { name: "Professor Orion (Analyst AI)", pitch: 1.05, rate: 0.95, msg: "Connecting to NimbleFox Hyper Forge Beta 2026." }
+          }
+        ]
+      },
+      {
+        branchName: "Branch 3: AI Game Engines & Play Vault",
+        classDistributor: "Class Omega • Core Generators & Archives",
+        badgeClass: "branch-ai",
+        items: [
+          {
+            title: "Ultimate 100 Free Text-to-AI Game Engines 2026",
+            url: "https://ragesband1.github.io/December-19-2026-ULTIMATE-100-FREE-TEXT-TO-AI-GAME-ENGINES-2026/",
+            mode: "iframe",
+            aura: "Lightning Meteor Prometheum Doom",
+            persona: { name: "Atlas Prime (Director AI)", pitch: 0.82, rate: 1.0, msg: "Accessing Ultimate 100 Free Text to AI Game Engines 2026." }
+          },
+          {
+            title: "AI Play Vault Supreme Collection 2026",
+            url: "https://ai-play-vault.base44.app",
+            mode: "popup",
+            aura: "Aurora Borealis",
+            persona: { name: "Valkyrie Zero (Vault Keeper AI)", pitch: 1.22, rate: 1.02, msg: "Vault unlocked. Opening AI Play Vault Supreme Collection 2026." }
+          }
+        ]
+      },
+      {
+        branchName: "Branch 4: The Curse In Spaceship Down To Earth",
+        classDistributor: "Class X • Lore Archive & Interactive Story Portal",
+        badgeClass: "branch-spaceship",
+        items: [
+          {
+            title: "The Curse In Spaceship Down To Earth — Bridge Console 2026",
+            url: "internal://spaceship-curse-2026",
+            mode: "story",
+            aura: "Lightning Meteor Prometheum Doom",
+            persona: { name: "Ship AI Helios (Alert System)", pitch: 0.85, rate: 0.94, msg: "Alert. Entering The Curse In Spaceship Down To Earth 2026." },
+            storyHtml: `
+              <h3>The Curse In Spaceship Down To Earth — Lore Console 2026</h3>
+              <p><strong>Status:</strong> Emergency Orbital Descent • Sector 09-Doom</p>
+              <p>The derelict starship drifted past the upper atmosphere carrying an ancient anomaly linked directly to the Doomsday Monopoly Rift.</p>
+            `
+          }
+        ]
+      }
+    ];
+
+    let activePopupWindow = null;
+    let currentItemUrl = "";
+    let audioCtx = null;
+    let musicInterval = null;
+    let musicPlaying = false;
+    let voiceEnabled = true;
+
+    function openFloatingPopup(url) {
+      if (!url || url.startsWith("internal://")) return;
+      const w = Math.min(1100, screen.availWidth - 80);
+      const h = Math.min(720, screen.availHeight - 120);
+      const left = Math.round((screen.availWidth - w) / 2);
+      const top = Math.round(screen.availHeight - h - 40);
+      activePopupWindow = window.open(
+        url,
+        "DoomsdayVRPopup",
+        `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes,status=yes`
+      );
+      if (activePopupWindow) activePopupWindow.focus();
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playHoverSFX(auraType) {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      if (auraType.includes("Aurora")) {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.04);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.04, now + 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now + i * 0.04);
+          osc.stop(now + 0.75);
+        });
+      } else if (auraType.includes("Hamewave")) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(920, now + 0.45);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      } else {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.5);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      }
+    }
+
+    function playFireworksSFX() {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const start = now + i * 0.12;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(220 + Math.random() * 140, start);
+        osc.frequency.exponentialRampToValueAtTime(35, start + 0.35);
+        gain.gain.setValueAtTime(0.12, start);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.4);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + 0.42);
+      }
+    }
+
+    function toggleAmbientMusic() {
+      ensureAudio();
+      const btn = document.getElementById("toggleMusicBtn");
+      if (musicPlaying) {
+        clearInterval(musicInterval);
+        musicPlaying = false;
+        btn.textContent = "Start Ambient Synth Music";
+        return;
+      }
+      musicPlaying = true;
+      btn.textContent = "Stop Ambient Synth Music";
+      const notes = [110, 130.81, 146.83, 164.81, 196.0, 220.0];
+      let step = 0;
+      musicInterval = setInterval(() => {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(notes[step % notes.length], now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.03, now + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 1.2);
+        step++;
+      }, 950);
+    }
+
+    function speakPersona(persona) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(persona.msg);
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length) utter.voice = voices[Math.floor(Math.random() * voices.length)];
+      utter.pitch = persona.pitch;
+      utter.rate = persona.rate;
+      window.speechSynthesis.speak(utter);
+    }
+
+    const canvas = document.getElementById("vfxCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let auroraAlpha = 0, hameAlpha = 0, lightningTimer = 0;
+
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function triggerHoverVFX(auraType) {
+      if (auraType.includes("Aurora")) auroraAlpha = 1;
+      else if (auraType.includes("Hamewave")) hameAlpha = 1;
+      else lightningTimer = 18;
+    }
+
+    function spawnFireworks(x = window.innerWidth / 2, y = window.innerHeight / 2) {
+      const colors = ["#00f5ff", "#ff00e5", "#ffd700", "#00ff88", "#9d00ff", "#ff5500"];
+      for (let i = 0; i < 95; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 8;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: 2 + Math.random() * 3.5
+        });
+      }
+    }
+
+    function animateVFX() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (auroraAlpha > 0.01) {
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height * 0.45);
+        grad.addColorStop(0, `rgba(0, 255, 136, ${auroraAlpha * 0.25})`);
+        grad.addColorStop(0.5, `rgba(0, 245, 255, ${auroraAlpha * 0.28})`);
+        grad.addColorStop(1, `rgba(157, 0, 255, ${auroraAlpha * 0.25})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height * 0.45);
+        auroraAlpha *= 0.96;
+      }
+      if (hameAlpha > 0.01) {
+        const r = canvas.width * 0.65 * (1.2 - hameAlpha * 0.4);
+        const rad = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 10, canvas.width / 2, canvas.height / 2, r);
+        rad.addColorStop(0, `rgba(255, 255, 255, ${hameAlpha * 0.35})`);
+        rad.addColorStop(0.4, `rgba(0, 245, 255, ${hameAlpha * 0.3})`);
+        rad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        hameAlpha *= 0.93;
+      }
+      if (lightningTimer > 0) {
+        ctx.strokeStyle = "#ffd700";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        let lx = Math.random() * canvas.width, ly = 0;
+        ctx.moveTo(lx, ly);
+        while (ly < canvas.height) {
+          lx += (Math.random() - 0.5) * 90;
+          ly += 55 + Math.random() * 65;
+          ctx.lineTo(lx, ly);
+        }
+        ctx.stroke();
+        lightningTimer--;
+      }
+      particles = particles.filter(p => p.life > 0.02);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life *= 0.96;
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animateVFX);
+    }
+    animateVFX();
+
+    const tbody = document.getElementById("portalTableBody");
+    const auraStatus = document.getElementById("auraStatus");
+    const overlay = document.getElementById("portalOverlay");
+    const portalTitle = document.getElementById("portalTitle");
+    const portalUrlText = document.getElementById("portalUrlText");
+    const portalIframe = document.getElementById("portalIframe");
+    const portalFallback = document.getElementById("portalFallback");
+    const openExternalLink = document.getElementById("openExternalLink");
+    const popupModeBtn = document.getElementById("popupModeBtn");
+    const voiceInfo = document.getElementById("voiceInfo");
+
+    BRANCHES.forEach(branch => {
+      const tr = document.createElement("tr");
+      const tdBranch = document.createElement("td");
+      tdBranch.innerHTML = `<span class="branch-badge ${branch.badgeClass}">${branch.branchName}</span><span class="class-label">${branch.classDistributor}</span>`;
+
+      const tdLinks = document.createElement("td");
+      const flexDiv = document.createElement("div");
+      flexDiv.className = "flex-titles";
+
+      branch.items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.className = "neon-flex-btn";
+        const badgeText = item.mode === "popup" ? "Popup Browser (No Refused Error)" : item.mode === "story" ? "Built-in Lore View" : "In-Page Iframe";
+        btn.innerHTML = `
+          <span class="btn-title">${item.title}</span>
+          <span class="btn-meta">Aura: ${item.aura} • Voice: ${item.persona.name}</span>
+          <span class="mode-pill">${badgeText}</span>
+        `;
+
+        btn.addEventListener("mouseenter", () => {
+          auraStatus.textContent = `Active Mage Aura: ${item.aura} — ${item.title}`;
+          triggerHoverVFX(item.aura);
+          playHoverSFX(item.aura);
+        });
+
+        btn.addEventListener("click", () => {
+          currentItemUrl = item.url;
+          portalTitle.textContent = item.title;
+          portalUrlText.textContent = item.url;
+          voiceInfo.textContent = `Speaking AI Persona: ${item.persona.name}`;
+          openExternalLink.href = item.url;
+
+          if (item.mode === "story") {
+            portalIframe.style.display = "none";
+            portalIframe.src = "about:blank";
+            portalFallback.style.display = "block";
+            portalFallback.innerHTML = item.storyHtml;
+            popupModeBtn.style.display = "none";
+            openExternalLink.style.display = "none";
+          } else if (item.mode === "popup") {
+            portalIframe.style.display = "none";
+            portalIframe.src = "about:blank";
+            portalFallback.style.display = "block";
+            popupModeBtn.style.display = "inline-block";
+            openExternalLink.style.display = "inline-block";
+            portalFallback.innerHTML = `
+              <h3>Floating Browser Window Launched!</h3>
+              <p>Dahil naka-block ang <strong>${new URL(item.url).hostname}</strong> sa loob ng <code>&lt;iframe&gt;</code>, awtomatiko itong binuksan sa isang <strong>Floating Popup Browser Window</strong> para hindi mag-"Refused to connect".</p>
+              <button class="portal-launch-btn" onclick="openFloatingPopup('${item.url}')">Relaunch Popup Browser</button>
+              <a class="portal-launch-btn" href="${item.url}" target="_blank" rel="noopener noreferrer">Open in Full Tab</a>
+            `;
+            openFloatingPopup(item.url);
+          } else {
+            portalFallback.style.display = "none";
+            portalIframe.style.display = "block";
+            portalIframe.src = item.url;
+            popupModeBtn.style.display = "inline-block";
+            openExternalLink.style.display = "inline-block";
+          }
+
+          overlay.classList.add("active");
+          playHoverSFX(item.aura);
+          speakPersona(item.persona);
+        });
+
+        flexDiv.appendChild(btn);
+      });
+
+      tdLinks.appendChild(flexDiv);
+      tr.appendChild(tdBranch);
+      tr.appendChild(tdLinks);
+      tbody.appendChild(tr);
+    });
+
+    popupModeBtn.addEventListener("click", () => openFloatingPopup(currentItemUrl));
+
+    function closePortalWithFireworks(e) {
+      if (!overlay.classList.contains("active")) return;
+      overlay.classList.remove("active");
+      portalIframe.src = "about:blank";
+      spawnFireworks(e ? e.clientX : window.innerWidth / 2, e ? e.clientY : window.innerHeight / 2);
+      playFireworksSFX();
+    }
+
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closePortalWithFireworks(e); });
+    document.getElementById("closePortalBtn").addEventListener("click", (e) => closePortalWithFireworks(e));
+    document.getElementById("toggleMusicBtn").addEventListener("click", toggleAmbientMusic);
+    document.getElementById("toggleVoiceBtn").addEventListener("click", (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.target.textContent = `AI Voice: ${voiceEnabled ? "ON" : "OFF"}`;
+      if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+    document.getElementById("fireworkTestBtn").addEventListener("click", (e) => {
+      spawnFireworks(e.clientX, e.clientY);
+      triggerHoverVFX("Lightning Meteor Prometheum Doom");
+      playFireworksSFX();
+    });
+  </script>
+</body>
+</html>
